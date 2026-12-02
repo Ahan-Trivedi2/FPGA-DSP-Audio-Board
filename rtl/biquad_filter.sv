@@ -82,7 +82,7 @@ end
 //=======================================================================================================
 
 always_ff @(posedge clk) begin 
-    if (rst) begin // synchronous reset
+    if (rst) begin // synchronous reset...this should be an async reset
         mult_completed <= 1'b0;
         y_out <= 32'sd0;
         output_valid <= 1'b0;

@@ -72,29 +72,3 @@ always_ff @(posedge clk or posedge rst) begin
 end
 
 endmodule
-
-
-//         if (i2s_bit_enable) begin 
-//             // Update i2s_sd on the system-clock edge that causes BCLK to fall,
-//             // allowing data to settle before the next BCLK rising edge.
-
-            
-//             if (bit_count == 6'd0) begin 
-//                 shift_reg <= sample_buffer; 
-//             end
-
-//             // Put the MSB of our shift register on the trasnmitter output
-//             else if (bit_count >= 6'd1 && bit_count <= 6'd32) begin
-//                 i2s_sd <= shift_reg[31];
-//                 shift_reg <= {shift_reg[30:0], 1'b0};
-//             end
-//             // Transmit zeros for the right channel
-//             else if (bit_count >= 6'd33) begin
-//                 i2s_sd <= 1'b0; 
-//             end
-//             bit_count <= bit_count + 6'd1; // Increment bit count
-//         end
-//     end
-// end
-
-// endmodule
