@@ -1,0 +1,8 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1794779078" />
+    <testcase name="test_receiver_reset" classname="test_i2s_receiver" file="/home/atrivedi/FPGA-DSP-Audio-Board/sim/test_i2s_receiver.py" lineno="5" time="0.0012073516845703125" sim_time_ns="366.21" ratio_time="303316.75905213266" />
+    <testcase name="test_receiever_single_sample" classname="test_i2s_receiver" file="/home/atrivedi/FPGA-DSP-Audio-Board/sim/test_i2s_receiver.py" lineno="17" time="0.005553483963012695" sim_time_ns="3173.821" ratio_time="571500.8850549092" />
+    <testcase name="test_receiver_realistic_sample_enable" classname="test_i2s_receiver" file="/home/atrivedi/FPGA-DSP-Audio-Board/sim/test_i2s_receiver.py" lineno="65" time="0.018094301223754883" sim_time_ns="11515.271" ratio_time="636403.188915763" />
+  </testsuite>
+</testsuites>
