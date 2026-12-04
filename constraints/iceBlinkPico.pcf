@@ -1,45 +1,51 @@
-// this is fine for now, but in the future this has to represent our actual board
+# FPGA DSP Audio Board    
+# Target FPGA: Lattice iCE40UP5K-SG48ITR
+# Physical pin assignments based on /pluh-DSP Kicad schematic
 
-# I/O Pin Definitions for the iceBlinkPico (iCE40UP5K-SG48ITR) board
+#==================================================
+# 1. System Clock
+#==================================================
 
-# Tactile switches (active low)
-set_io -nowarn BOOT     9
-set_io -nowarn SW       38
+# 12.288 MHz clock connected to the FPGA 
+set_io clk 35
 
-# LEDs (active low)
-set_io -nowarn LED      42
-set_io -nowarn RGB_B    39
-set_io -nowarn RGB_G    40
-set_io -nowarn RGB_R    41
+#==================================================
+# 2. ADC I2S Interface
+#==================================================
 
-# 12-MHz CMOS oscillator
-set_io -nowarn clk      20
+# Serial data from ADC to FPGA
+set_io adc_sd 25
 
-# I/O pins routed to left header
-set_io -nowarn _31b     18
-set_io -nowarn _29b     19
-set_io -nowarn _37a     23
-set_io -nowarn _36b     25
-set_io -nowarn _39a     26
-set_io -nowarn _38b     27
-set_io -nowarn _41a     28
-set_io -nowarn _42b     31
-set_io -nowarn _43a     32
-set_io -nowarn _44b     34
-set_io -nowarn _46b     35
+# Bit clock from FPGA to ADC
+set_io i2s_bclk_adc 23
 
-# I/O pins routed to right header
-set_io -nowarn _20a     11
-set_io -nowarn _18a     10
-set_io -nowarn _13b     6
-set_io -nowarn _8a      4
-set_io -nowarn _9b      3
-set_io -nowarn _6a      2
-set_io -nowarn _4a      48
-set_io -nowarn _2a      47
-set_io -nowarn _0a      46
-set_io -nowarn _5a      45
-set_io -nowarn _3b      44
-set_io -nowarn _49a     43
-set_io -nowarn _45a     37
-set_io -nowarn _48b     36
+# FSYNC/Word select from FPGA to ADC
+set_io i2s_ws_adc 27
+
+#==================================================
+# 3. STM I2S Interface
+#==================================================
+
+# Serial data from FPGA to STM
+set_io stm_sd 20
+
+# Bit clock from FPGA to STM
+set_io i2s_bclk_stm 19
+
+# FSYNC/Word select from FPGA to STM
+set_io i2s_ws_stm 18
+
+#==================================================
+# 4. UART Interface (Future Use)
+#==================================================
+
+set_io -nowarn uart_tx 26
+set_io -nowarn uart_rx 28
+
+#==================================================
+# 5. RGB Status LEDs (Future Use)
+#==================================================
+
+set_io -nowarn led_r 46
+set_io -nowarn led_g 47
+set_io -nowarn led_b 44

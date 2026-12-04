@@ -5,11 +5,11 @@
 
 module biquad_filter (
     input logic clk, // System clock
-    input logic rst,  
+
     input logic sample_valid, // High when new sample is ready
     input logic signed [31:0] x_in, // Input data to filter
-    output logic signed [31:0] y_out, // Output data for transmitter
-    output logic output_valid // Pulses HIGH for one system-clock cycle when a processed sample is ready
+    output logic signed [31:0] y_out = 32'd0, // Output data for transmitter
+    output logic output_valid = 1'b0 // Pulses HIGH for one system-clock cycle when a processed sample is ready
 ); 
 
 //=======================================================================================================
@@ -30,20 +30,20 @@ parameter signed [31:0] a2 = 32'sd601948; // Output feedback coefficient from tw
 // 2. Internal Signal Declarations
 //=======================================================================================================
 
-logic signed [31:0] x1; // Reg to store previous audio sample the difference equation uses
-logic signed [31:0] x2; // Reg to store audio sample from two samples ago for the difference equation
-logic signed [31:0] y1; // Reg for previous filter output
-logic signed [31:0] y2; // Reg for filter output from two output cycles ago 
+logic signed [31:0] x1 = 32'sd0; // Reg to store previous audio sample the difference equation uses
+logic signed [31:0] x2 = 32'sd0; // Reg to store audio sample from two samples ago for the difference equation
+logic signed [31:0] y1 = 32'sd0; // Reg for previous filter output
+logic signed [31:0] y2 = 32'sd0; // Reg for filter output from two output cycles ago 
 
 // Stage 1 output registers that store products for the summation stage
-logic signed [63:0] product_b0;
-logic signed [63:0] product_b1;
-logic signed [63:0] product_b2;
-logic signed [63:0] product_a1;
-logic signed [63:0] product_a2;
+logic signed [63:0] product_b0 = 64'sd0;
+logic signed [63:0] product_b1 = 64'sd0;
+logic signed [63:0] product_b2 = 64'sd0;
+logic signed [63:0] product_a1 = 64'sd0;
+logic signed [63:0] product_a2 = 64'sd0;
 
 // Multiplication complete, waiting for summation
-logic mult_completed; 
+logic mult_completed = 1'b0; 
 
 // The mathematical sum of five signed 64-bit values could require three additional bits (chat told me this)
 logic signed [66:0] accumulator; // comb signal for our difference equation output
@@ -82,22 +82,8 @@ end
 //=======================================================================================================
 
 always_ff @(posedge clk) begin 
-    if (rst) begin // synchronous reset...this should be an async reset
-        mult_completed <= 1'b0;
-        y_out <= 32'sd0;
-        output_valid <= 1'b0;
-        x1 <= 32'sd0;
-        x2 <= 32'sd0;
-        y1 <= 32'sd0;
-        y2 <= 32'sd0;
-        product_b0 <= 64'sd0;
-        product_b1 <= 64'sd0;
-        product_b2 <= 64'sd0;
-        product_a1 <= 64'sd0;
-        product_a2 <= 64'sd0;
-    end
-    else if (mult_completed) begin
-        // Stage 2: Capture the accumulated and saturated result
+    if (mult_completed) begin
+        // Stage 1: Capture the accumulated and saturated result
         y_out <= saturated_result;
         output_valid <= 1'b1;
         y1 <= saturated_result;
@@ -105,7 +91,7 @@ always_ff @(posedge clk) begin
         mult_completed <= 1'b0; // reset for next sample
     end 
     else if (sample_valid) begin
-        // Stage 1: Capture multiplication results in pipeline registers
+        // Stage 2: Capture multiplication results in pipeline registers
         product_b0 <= b0 * x_in;
         product_b1 <= b1 * x1;
         product_b2 <= b2 * x2;
