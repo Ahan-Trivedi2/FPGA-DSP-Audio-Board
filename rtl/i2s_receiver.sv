@@ -1,7 +1,3 @@
-// Questions
-// What happens if the WS starts low, and we never get a high to low transition
-// How does that affect our getting that first sample 
-
 `timescale 1ns / 1ps // Needed for simulation 
 
 module i2s_receiver (

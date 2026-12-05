@@ -1,8 +1,3 @@
-// This needs to only use one multiplier, currently it uses too many hardware resources
-// Talk to Daniel about this
-// Input ready question
-// What do we reset and what do we choose not to reset
-
 module biquad_filter (
     input logic clk, // System clock
 
@@ -20,52 +15,95 @@ localparam int COEFF_FRAC_BITS = 20; // number of fractional bits for the fixed 
 
 // Biquad filter coefficients (signed 32 bit Q12.20 fixed-point)
 // Coefficients are fixed at synthesis time and scaled by 2^20
-parameter signed [31:0] b0 = 32'sd31410; // Current input coefficient
-parameter signed [31:0] b1 = 32'sd62819; // Previous input coefficient
-parameter signed [31:0] b2 = 32'sd31410; // Input coefficient from two samples ago
-parameter signed [31:0] a1 = 32'sd1524885; // Previous output feedback coefficient
-parameter signed [31:0] a2 = 32'sd601948; // Output feedback coefficient from two samples ago
+parameter signed [31:0] b0 = 32'sd15101; // Current input coefficient
+parameter signed [31:0] b1 = 32'sd30202; // Previous input coefficient
+parameter signed [31:0] b2 = 32'sd15101; // Input coefficient from two samples ago
+parameter signed [31:0] a1 = -32'sd1712317; // Previous output feedback coefficient
+parameter signed [31:0] a2 = 32'sd724145; // Output feedback coefficient from two samples ago
 
 //=======================================================================================================
-// 2. Internal Signal Declarations
+// 2. State Machine Definitions
 //=======================================================================================================
 
+typedef enum logic [2:0] {
+    IDLE,
+    MULT_B0,
+    MULT_B1,
+    MULT_B2,
+    MULT_A1,
+    MULT_A2,
+    DONE
+} state_t;
+
+state_t state = IDLE; 
+
+//=======================================================================================================
+// 3. Internal Signal Declarations
+//=======================================================================================================
+
+// Shared multiplier signals
+logic signed [31:0] operand_a; // Coefficient going into multiplier
+logic signed [31:0] operand_b; // Corresponding input sample/previous output
+logic signed [63:0] product; // 64-bit result of multiplying the two signed 32-bit operands
+
+// Filter history registers
+logic signed [31:0] x0 = 32'sd0; // Reg to store current input sample captured for processing
 logic signed [31:0] x1 = 32'sd0; // Reg to store previous audio sample the difference equation uses
 logic signed [31:0] x2 = 32'sd0; // Reg to store audio sample from two samples ago for the difference equation
 logic signed [31:0] y1 = 32'sd0; // Reg for previous filter output
 logic signed [31:0] y2 = 32'sd0; // Reg for filter output from two output cycles ago 
 
-// Stage 1 output registers that store products for the summation stage
-logic signed [63:0] product_b0 = 64'sd0;
-logic signed [63:0] product_b1 = 64'sd0;
-logic signed [63:0] product_b2 = 64'sd0;
-logic signed [63:0] product_a1 = 64'sd0;
-logic signed [63:0] product_a2 = 64'sd0;
+// 67-bit accumulator provides sufficient width for summing five signed 64-bit products
+logic signed [66:0] accumulator = 67'sd0; // Accumulator register
 
-// Multiplication complete, waiting for summation
-logic mult_completed = 1'b0; 
+logic signed [66:0] scaled_result; // Comb signal for right shifted output of difference equation
 
-// The mathematical sum of five signed 64-bit values could require three additional bits (chat told me this)
-logic signed [66:0] accumulator; // comb signal for our difference equation output
-
-logic signed [66:0] scaled_result; // comb signal for right shifted output of difference equation
-
-logic signed [31:0] saturated_result;  
+logic signed [31:0] saturated_result; // Clamp the scaled result to the signed 32-bit output range
 
 //=======================================================================================================
-// 3. Combinational Logic
+// 4. Combinational Logic
 //=======================================================================================================
-    
-// This is all combinational logic that occurs in our summation circuit (stage 2)
 
-// Implement the difference equation
-assign accumulator = product_b0 + product_b1 + product_b2 - product_a1 - product_a2;
+// Combinational state decoding and operand selection logic.
+// Describes two multiplexers controlled by the current FSM state.
+// MUX 1: Selects which coefficients go into operand_a
+// MUX 2: Selects which samples or previous outputs go into operand_b
+always_comb begin
+    case(state)
+        MULT_B0: begin
+            operand_a = b0;
+            operand_b = x0;
+        end
+        MULT_B1: begin
+            operand_a = b1;
+            operand_b = x1;
+        end
+         MULT_B2: begin
+            operand_a = b2;
+            operand_b = x2;
+        end
+        MULT_A1: begin
+            operand_a = a1;
+            operand_b = y1;
+        end
+        MULT_A2: begin
+            operand_a = a2;
+            operand_b = y2;
+        end
 
-// Fixed-right arithmetic shift by 20 bits
-assign scaled_result = accumulator >>> COEFF_FRAC_BITS;
+        default: begin
+            operand_a = 32'sd0;
+            operand_b = 32'sd0;
+        end
+    endcase
+end
+
+assign product = operand_a * operand_b; // Shared multiplier
+
+assign scaled_result = accumulator >>> COEFF_FRAC_BITS; // Fixed-right arithmetic shift by 20 bits
 
 // Combinational logic to clamp the signal if its too big
-always_comb begin // i need to look more into this section
+always_comb begin 
     if (scaled_result > 67'sd2147483647) begin 
         saturated_result = 32'sd2147483647;
     end 
@@ -78,48 +116,56 @@ always_comb begin // i need to look more into this section
 end
 
 //=======================================================================================================
-// 4. Sequential Logic
+// 5. Sequential Logic
 //=======================================================================================================
 
-always_ff @(posedge clk) begin 
-    if (mult_completed) begin
-        // Stage 1: Capture the accumulated and saturated result
-        y_out <= saturated_result;
-        output_valid <= 1'b1;
-        y1 <= saturated_result;
-        y2 <= y1;
-        mult_completed <= 1'b0; // reset for next sample
-    end 
-    else if (sample_valid) begin
-        // Stage 2: Capture multiplication results in pipeline registers
-        product_b0 <= b0 * x_in;
-        product_b1 <= b1 * x1;
-        product_b2 <= b2 * x2;
-        product_a1 <= a1 * y1;
-        product_a2 <= a2 * y2;
-        mult_completed <= 1'b1; // after all multiplications get completed, we want to send stage 2 this control signal
-        output_valid <= 1'b0;
-        // ensure we update x1 and x2, so combinational changes to x_in don't impact our system
-        x1 <= x_in;
-        x2 <= x1;
-    end
-    else begin
-        output_valid <= 1'b0; // This ensures we set the output_valid reg back to 0
-    end
+// FSM state transitions and sequential datapath updates
+always_ff @(posedge clk) begin
+    output_valid <= 1'b0;
+    case(state)
+            IDLE: begin
+            if (sample_valid) begin
+                x0 <= x_in;
+                x1 <= x0;
+                x2 <= x1;
+
+                state <= MULT_B0;
+            end
+            end
+            MULT_B0: begin
+                accumulator <= {{3{product[63]}}, product};
+                state <= MULT_B1;
+            end
+            MULT_B1: begin
+                accumulator <= accumulator + {{3{product[63]}}, product};
+                state <= MULT_B2;
+            end
+            MULT_B2: begin
+                accumulator <= accumulator + {{3{product[63]}}, product};
+                state <= MULT_A1;
+            end
+            MULT_A1: begin
+                accumulator <= accumulator - {{3{product[63]}}, product};
+                state <= MULT_A2;
+            end
+            MULT_A2: begin
+                accumulator <= accumulator - {{3{product[63]}}, product};
+                state <= DONE;
+            end
+            DONE: begin
+                y_out <= saturated_result;
+    
+                y1 <= saturated_result;
+                y2 <= y1;
+
+                output_valid <= 1'b1;
+                state <= IDLE;
+            end
+
+            default: begin
+                state <= IDLE;
+            end
+    endcase
 end
+
 endmodule
-
-// Notes from Joe
-// Block diagram to show how we can have multiple implementations compensator
-// parallel path implementation
-// compensator
-// bit padding for signal paths..did you do this...fixed point arithmetic, right padding
-// block diagram implementation of the circuit
-// we can obtain the same transfer function through two different block diagram
-// block diagram manipulation
-
-// nonblocking assignment vs always_ff 
-// i want to spend some more time visualizing this hardware
-// why does the bit shift work...we increased precision, not numerical scaling when we shifted to this 32 bit implementation
-
-// 11/24 8pm
