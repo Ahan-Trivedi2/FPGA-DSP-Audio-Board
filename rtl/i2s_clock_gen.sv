@@ -1,7 +1,5 @@
-// Questions
-// We cant clock the adc till the power rails have settled
-
-`timescale 1ns / 1ps // Needed for simulation 
+// Generates the I2S bit clock (BCLK) and word select (WS) from the system clock.
+// Provides clock-enable pulses to synchronize serial data reception and transmission with BCLK edges.
 
 module i2s_clock_gen (
     input logic clk, // System clock
@@ -56,3 +54,6 @@ always_ff @(posedge clk) begin
 end
 
 endmodule
+
+// Questions
+// We cant clock the adc till the power rails have settled

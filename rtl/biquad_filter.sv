@@ -1,3 +1,6 @@
+// Implements a second-order IIR biquad filter using signed fixed-point arithmetic.
+// Uses an FSM and a shared multiplier to compute each output sample while minimizing FPGA resource usage.
+
 module biquad_filter (
     input logic clk, // System clock
 
