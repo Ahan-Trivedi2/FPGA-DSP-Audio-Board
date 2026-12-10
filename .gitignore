@@ -2,3 +2,5 @@ build/
 *.raw
 *.log
 *.db
+
+.vscode/
