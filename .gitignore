@@ -4,3 +4,6 @@ build/
 *.db
 
 .vscode/
+
+__pycache__/
+*.pyc
