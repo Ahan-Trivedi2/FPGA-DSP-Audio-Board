@@ -1,5 +1,5 @@
-// Questions
-// Your top module currently has no power-good or startup sequencing logic. That isn't necessarily a problem
+// Top-level module connecting the I2S clock generator, ADC receiver, biquad filter, and STM32 transmitter.
+// Routes audio data through the processing pipeline and distributes synchronized I2S clocks to the ADC and STM32.
 
 module top (
     input logic clk, // 12.288Mhz system clock from the oscilator package on board
@@ -76,3 +76,6 @@ i2s_transmitter transmitter_circuit (
 );
 
 endmodule
+
+// Questions
+// Your top module currently has no power-good or startup sequencing logic. That isn't necessarily a problem

@@ -1,4 +1,5 @@
-`timescale 1ns / 1ps // Needed for simulation 
+// Deserializes left-channel I2S data from the ADC into 32-bit signed samples.
+// Pulses sample_valid for one system-clock cycle when a sample is ready.
 
 module i2s_receiver (
     input logic clk, // System clock
@@ -25,17 +26,18 @@ logic frame_synced = 1'b0; // Register that stores whether we have observed a HI
 
 always_ff @(posedge clk) begin 
     sample_valid <= 1'b0;
-    // CONDITION 1: Is it time to process another I2S bit?
+    // CONDITION 1: Is it time to sample another I2S bit?
     if (i2s_sample_enable) begin
         // Remember fsync for the next sampling event
         prev_fsync <= fsync;
-        // CONDITION 2: Did WS transition HIGH to LOW?
+        // CONDITION 2: Did WS transition from HIGH to LOW
+        // since the previous sampling event?
         if (prev_fsync && !fsync) begin
             frame_synced <= 1'b1; // Established that we've had our first frame alignment
             bit_count <= 6'b1;
         end
-        // Otherwise, continue receiving bits into the shift register
-        // and incrementing bit_count
+        // Otherwise, continue receiving bits into the 
+        // shift register and incrementing bit_count
         else if (frame_synced) begin
             if (bit_count >= 6'd1 && bit_count <= 6'd31) begin
                 shift_reg <= {shift_reg[30:0], i2s_sd};
