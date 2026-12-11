@@ -1,0 +1,14 @@
+# top.sv pinout for the iceBlinkPico dev board
+
+# 12 MHz oscillator on the dev board
+set_io clk          20
+
+# ADC I2S (left header)
+set_io adc_sd       23   
+set_io i2s_bclk_adc 25   
+set_io i2s_ws_adc   26   
+
+# STM I2S (left header)
+set_io stm_sd       27   
+set_io i2s_bclk_stm 28   
+set_io i2s_ws_stm   31
