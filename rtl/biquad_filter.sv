@@ -18,11 +18,11 @@ localparam int COEFF_FRAC_BITS = 20; // number of fractional bits for the fixed 
 
 // Biquad filter coefficients (signed 32 bit Q12.20 fixed-point)
 // Coefficients are fixed at synthesis time and scaled by 2^20
-parameter signed [31:0] b0 = 32'sd15101; // Current input coefficient
-parameter signed [31:0] b1 = 32'sd30202; // Previous input coefficient
-parameter signed [31:0] b2 = 32'sd15101; // Input coefficient from two samples ago
-parameter signed [31:0] a1 = -32'sd1712317; // Previous output feedback coefficient
-parameter signed [31:0] a2 = 32'sd724145; // Output feedback coefficient from two samples ago
+parameter signed [31:0] b0 = 32'sd20195; // Current input coefficient
+parameter signed [31:0] b1 = 32'sd0; // Previous input coefficient
+parameter signed [31:0] b2 = -32'sd20195; // Input coefficient from two samples ago
+parameter signed [31:0] a1 = -32'sd2055000; // Previous output feedback coefficient
+parameter signed [31:0] a2 = 32'sd1008186; // Output feedback coefficient from two samples ago
 
 //=======================================================================================================
 // 2. State Machine Definitions
