@@ -7,33 +7,33 @@
 #==================================================
 
 # 12.288 MHz clock connected to the FPGA 
-set_io clk 35
+set_io -nowarn clk 35
 
 #==================================================
 # 2. ADC I2S Interface
 #==================================================
 
 # Serial data from ADC to FPGA
-set_io adc_sd 25
+set_io -nowarn adc_sd 25
 
 # Bit clock from FPGA to ADC
-set_io i2s_bclk_adc 23
+set_io -nowarn i2s_bclk_adc 23
 
 # FSYNC/Word select from FPGA to ADC
-set_io i2s_ws_adc 27
+set_io -nowarn i2s_ws_adc 27
 
 #==================================================
 # 3. STM I2S Interface
 #==================================================
 
 # Serial data from FPGA to STM
-set_io stm_sd 20
+set_io -nowarn stm_sd 20
 
 # Bit clock from FPGA to STM
-set_io i2s_bclk_stm 19
+set_io -nowarn i2s_bclk_stm 19
 
 # FSYNC/Word select from FPGA to STM
-set_io i2s_ws_stm 18
+set_io -nowarn i2s_ws_stm 18
 
 #==================================================
 # 4. UART Interface (Future Use)
@@ -43,7 +43,7 @@ set_io -nowarn uart_tx 26
 set_io -nowarn uart_rx 28
 
 #==================================================
-# 5. RGB Status LEDs (Future Use)
+# 5. RGB Status LEDs (For flash debugging)
 #==================================================
 
 set_io -nowarn led_r 46

@@ -28,6 +28,12 @@ parameter signed [31:0] a2 = 32'sd724145; // Output feedback coefficient from tw
 // 2. State Machine Definitions
 //=======================================================================================================
 
+// State names describe what the multiplier computes in that state.
+// The accumulator is one state behind: it adds/subtracts the product
+// that was registered into product_reg at the end of the previous state.
+
+// ACC_A2 is the extra cycle that accumulates the final a2*y2 term.
+
 typedef enum logic [2:0] {
     IDLE,
     MULT_B0,
@@ -35,6 +41,7 @@ typedef enum logic [2:0] {
     MULT_B2,
     MULT_A1,
     MULT_A2,
+    ACC_A2, // Accumulate the last product (a2*y2) from product_reg
     DONE
 } state_t;
 
@@ -48,6 +55,8 @@ state_t state = IDLE;
 logic signed [31:0] operand_a; // Coefficient going into multiplier
 logic signed [31:0] operand_b; // Corresponding input sample/previous output
 logic signed [63:0] product; // 64-bit result of multiplying the two signed 32-bit operands
+logic signed [63:0] product_reg = 64'sd0; // Pipeline register: holds last cycle's product so the 
+                                          // multiply and accumulate happen in separate cycles
 
 // Filter history registers
 logic signed [31:0] x0 = 32'sd0; // Reg to store current input sample captured for processing
@@ -81,7 +90,7 @@ always_comb begin
             operand_a = b1;
             operand_b = x1;
         end
-         MULT_B2: begin
+        MULT_B2: begin
             operand_a = b2;
             operand_b = x2;
         end
@@ -125,34 +134,43 @@ end
 // FSM state transitions and sequential datapath updates
 always_ff @(posedge clk) begin
     output_valid <= 1'b0;
+
+    // Capture the multiplier output every cycle. Whatever the 
+    // current state multiplies gets accumulated in the next state
+    product_reg <= product;
+
     case(state)
             IDLE: begin
-            if (sample_valid) begin
-                x0 <= x_in;
-                x1 <= x0;
-                x2 <= x1;
+                if (sample_valid) begin
+                    x0 <= x_in;
+                    x1 <= x0;
+                    x2 <= x1;
 
-                state <= MULT_B0;
-            end
+                    state <= MULT_B0;
+                end
             end
             MULT_B0: begin
-                accumulator <= {{3{product[63]}}, product};
+                // Multiplier is computing b0*x0 this cycle, nothing to accumulate
                 state <= MULT_B1;
             end
             MULT_B1: begin
-                accumulator <= accumulator + {{3{product[63]}}, product};
+                accumulator <= {{3{product_reg[63]}}, product_reg}; // load b0*x0
                 state <= MULT_B2;
             end
             MULT_B2: begin
-                accumulator <= accumulator + {{3{product[63]}}, product};
+                accumulator <= accumulator + {{3{product_reg[63]}}, product_reg}; // + b1*x1
                 state <= MULT_A1;
             end
             MULT_A1: begin
-                accumulator <= accumulator - {{3{product[63]}}, product};
+                accumulator <= accumulator + {{3{product_reg[63]}}, product_reg}; // + b2*x2
                 state <= MULT_A2;
             end
             MULT_A2: begin
-                accumulator <= accumulator - {{3{product[63]}}, product};
+                accumulator <= accumulator - {{3{product_reg[63]}}, product_reg}; // - a1*y1
+                state <= ACC_A2;
+            end
+            ACC_A2: begin
+                accumulator <= accumulator - {{3{product_reg[63]}}, product_reg}; // - a2*y2
                 state <= DONE;
             end
             DONE: begin
